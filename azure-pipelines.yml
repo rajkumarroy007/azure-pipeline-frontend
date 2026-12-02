@@ -1,0 +1,54 @@
+pool: rajkumar-ag
+
+trigger: none
+
+stages:
+- stage: Buildstage
+  jobs:
+  - job: BuildJob
+    steps:
+    - task: Npm@1
+      inputs:
+        command: 'install'
+        workingDir: '$(Build.SourcesDirectory)'
+
+    - task: Npm@1
+      inputs:
+        command: 'custom'
+        workingDir: '$(Build.SourcesDirectory)'
+        customCommand: 'run build'
+    # Step 3: Copy dist into Artifact Staging Directory
+    - task: CopyFiles@2
+      displayName: "Copy Dist to Artifact Staging"
+      inputs:
+        SourceFolder: '$(Build.SourcesDirectory)/dist'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/nextops-frontend'
+
+     # Step 4: Publish Artifact
+    - task: PublishBuildArtifacts@1
+      displayName: "Publish NextOps Artifact"
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)/nextops-frontend'
+        ArtifactName: 'nextops-frontend'
+        publishLocation: 'Container'
+
+    # Step 5: Download Artifact
+    - task: DownloadBuildArtifacts@1
+      displayName: "Download NextOps Artifact"
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'nextops-frontend'
+        downloadPath: '$(System.ArtifactsDirectory)'
+    
+   
+
+
+    - task: CopyFilesOverSSH@0
+      inputs:
+        sshEndpoint: 'nextops-vm-ssh1'
+        sourceFolder: '$(Build.SourcesDirectory)/dist'
+        contents: '**'
+        targetFolder: '/var/www/html'
+    
